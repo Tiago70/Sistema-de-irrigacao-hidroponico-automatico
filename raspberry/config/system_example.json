@@ -1,0 +1,14 @@
+{
+    "mqtt": {
+        "host": "...",
+        "port": 1234,
+        "username": "...",
+        "password": "...",
+        "rasp_id": "..."
+    },
+    "serial": {
+        "port": "...",
+        "baudrate": 9600,
+        "timeout": 1
+    }
+}

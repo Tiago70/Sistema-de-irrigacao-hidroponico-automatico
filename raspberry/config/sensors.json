@@ -1,0 +1,40 @@
+{
+    "name": "Genérico",
+    "description": "Configurações genéricas para os sensores",
+    "sensors": {
+        "temperature": {
+            "intervals": {
+                "read": [
+                    100,
+                    50
+                ]
+            },
+            "range": {
+                "min": 15.5,
+                "max": 24.5
+            }
+        },
+        "conductivity": {
+            "intervals": {
+                "read": [
+                    609
+                ]
+            },
+            "range": {
+                "min": 15.5,
+                "max": 40.0
+            }
+        },
+        "water_pump": {
+            "intervals": {
+                "on": [
+                    309,
+                    409
+                ],
+                "off": [
+                    110
+                ]
+            }
+        }
+    }
+}
