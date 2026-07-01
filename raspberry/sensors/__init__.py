@@ -1,3 +1,7 @@
-from .conductivity import Conductivity
-from .temperature import Temperature
-from .water_pump import WaterPump
+from .sensors import Clock, Conductivity, Temperature, WaterPump
+from .sensors_service import (
+    ClockService,
+    ConductivityService,
+    TemperatureService,
+    WaterPumpService
+)

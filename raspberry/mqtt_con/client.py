@@ -5,12 +5,10 @@ escutar por mensagens e enviar notificações.
 
 import ssl
 import asyncio
-import json
 
 from aiomqtt import Client
 from .controller.registry import MqttRouter
-from events.events_types import NotificationCreated
-from .schemas.responses import Response
+from schemas.events import Notification
 
 class ClientRasp:
     def __init__(
@@ -38,7 +36,7 @@ class ClientRasp:
         self._notification_topic = notification_topic
         self._response_topic = response_topic
 
-    async def _execute(self, topic: str, payload: str) -> Response:
+    async def _execute(self, topic: str, payload: str):
         route = topic.removeprefix(f"{self._rasp_id}/")
         return await self._dispatcher.dispatch(route, payload)
     
@@ -50,8 +48,8 @@ class ClientRasp:
             )
 
             await client.publish(
-                f"{self._response_topic}/{self._rasp_id}",
-                payload=response.model_dump_json()
+                f"{self._response_topic}/{self._rasp_id}/{response.type}",
+                payload=response.model_dump_json(exclude_none=True)
             )
 
     async def connect(self):
@@ -67,22 +65,18 @@ class ClientRasp:
             except Exception as e:
                 # possível indicador de desconexão via led
                 print("Erro de conexão, tentando novamente em 5 segundos...")
+                print(e)
                 await asyncio.sleep(5)
 
                 # se necessario, colocar mais verificações de erro aqui
             finally:
                 self._active_client = None
 
-    async def notify(self, notf: NotificationCreated):
+    async def notify(self, notf: Notification):
         if self._active_client is None:
             # caso precise, crie uma fila para armazenar notificações
             # enquanto estiver desconectado
             return
-        
-        # talvez seja melhor trocar de dataclass para um BaseModel para facilitar aqui
-        notf_type = notf.notification.type_.value
-        message = notf.notification.message
-        dt = notf.created_at.timestamp()
 
         # LEMBRETE: caso o cliente perca a conexão com o broker mqtt,
         # levará cerca de 30 segundos para detectar a desconexão, por
@@ -90,10 +84,6 @@ class ClientRasp:
         # de tempo. Para não acontecer erros soltos ao tentar publicar,
         # deve-se colocar um tratemento de erro adequado aqui
         await self._active_client.publish(
-            f"{self._notification_topic}/{self._rasp_id}/{notf_type}",
-            payload=json.dumps({
-                "message": message,
-                "type": notf_type,
-                "timestamp": dt
-            })
+            f"{self._notification_topic}/{self._rasp_id}/{notf.type}",
+            payload=notf.model_dump_json(exclude_none=True)
         )

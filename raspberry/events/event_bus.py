@@ -4,7 +4,7 @@ do sistema
 """
 
 from typing import Callable, Awaitable, Type, TypeVar
-from .events_types import Event
+from schemas.events import Event
 
 E = TypeVar('E', bound=Event)
 
@@ -19,6 +19,7 @@ class EventBus:
         self._subscribers[event].append(handler)    # type: ignore
 
     async def publish(self, event: Event):
-        if type(event) in self._subscribers:
-            for handler in self._subscribers[type(event)]:
-                await handler(event)
+        for event_type, handlers in self._subscribers.items():
+            if isinstance(event, event_type):
+                for handler in handlers:
+                    await handler(event)

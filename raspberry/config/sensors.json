@@ -5,34 +5,35 @@
         "temperature": {
             "intervals": {
                 "read": [
-                    100,
-                    50
+                    60
                 ]
             },
             "range": {
-                "min": 15.5,
-                "max": 24.5
+                "min": 15.0,
+                "max": 35.0
             }
         },
         "conductivity": {
             "intervals": {
                 "read": [
-                    609
+                    60,
+                    30
                 ]
             },
             "range": {
-                "min": 15.5,
-                "max": 40.0
+                "min": 1.0,
+                "max": 3.0
             }
         },
         "water_pump": {
             "intervals": {
                 "on": [
-                    309,
-                    409
+                    60,
+                    80
                 ],
                 "off": [
-                    110
+                    120,
+                    240
                 ]
             }
         }

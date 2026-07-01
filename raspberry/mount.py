@@ -6,12 +6,18 @@ from config import SystemConfManager
 from arduino_serial import SerialService, IoSerial, SerialConnection
 from events import EventBus
 from scheduler import Scheduler
-from sensors import Temperature, Conductivity, WaterPump
+from sensors import (
+    Temperature,
+    Conductivity,
+    WaterPump,
+    Clock,
+    TemperatureService,
+    ConductivityService,
+    ClockService,
+    WaterPumpService
+)
 
-# aqui irá causar import circular caso inverta a ordem, futuramente 
-# separe o método de conversão do SensorManager para eliminar esse problema
-from mqtt_con import ClientRasp, MqttRouter, mqtt_router
-from services import SensorManager
+from mqtt_con import ClientRasp, MqttRouter, mqtt_routes
 
 def mount_config_manager() -> SystemConfManager:
     return SystemConfManager()
@@ -32,44 +38,47 @@ def mount_serial(manager: SystemConfManager) -> SerialService:
 def mount_event_bus() -> EventBus:
     return EventBus()
 
-def mount_scheduler() -> Scheduler:
-    return Scheduler()
+def mount_scheduler(event_bus: EventBus) -> Scheduler:
+    return Scheduler(event_bus)
 
 def mount_temp_sensor(
         manager: SystemConfManager,
-        serial: SerialService,
-        bus: EventBus
     ) -> Temperature:
     sys_conf = manager.get_sensor_conf()
     temp = sys_conf.sensors.temperature
 
-    return Temperature(temp.range.min, temp.range.max, serial, bus)
+    return Temperature(temp.range.min, temp.range.max)
 
 def mount_condut_sensor(
         manager: SystemConfManager,
-        serial: SerialService,
-        bus: EventBus
     ) -> Conductivity:
     sys_conf = manager.get_sensor_conf()
     cond = sys_conf.sensors.conductivity
 
-    return Conductivity(cond.range.min, cond.range.max, serial, bus)
+    return Conductivity(cond.range.min, cond.range.max)
 
 def mount_water_pump(
-        serial: SerialService,
-        bus: EventBus
     ) -> WaterPump:
-    return WaterPump(serial, bus)
+    return WaterPump()
 
-def mount_sensor_manager(
-        temperature: Temperature, 
-        conductivity: Conductivity, 
-        water_pump: WaterPump
-    ) -> SensorManager:
-    return SensorManager(temperature, conductivity, water_pump)
+def mount_clock(
+    ) -> Clock:
+    return Clock()
+
+def mount_temp_sensor_service(serial: SerialService, event_bus: EventBus, temperature: Temperature):
+    return TemperatureService(serial, event_bus, temperature)
+
+def mount_condut_sensor_service(serial: SerialService, event_bus: EventBus, conductitivy: Conductivity):
+    return ConductivityService(serial, event_bus, conductitivy)
+
+def mount_water_pump_sensor_service(serial: SerialService, event_bus: EventBus, water_pump: WaterPump):
+    return WaterPumpService(serial, event_bus, water_pump)
+
+def mount_clock_sensor_service(serial: SerialService, clock: Clock):
+    return ClockService(serial, clock)
 
 def mount_dispatcher() -> MqttRouter:
-    return mqtt_router
+    return MqttRouter(mqtt_routes)
 
 def mount_mqtt(manager: SystemConfManager, dispatcher: MqttRouter) -> ClientRasp:
     sys_conf = manager.get_system_conf()

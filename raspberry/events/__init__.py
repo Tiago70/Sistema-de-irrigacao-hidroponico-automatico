@@ -1,2 +1,8 @@
 from .event_bus import EventBus
-from .events_types import NotificationCreated
+from schemas.events import (
+    DataNotification,
+    ErrorNotification,
+    Event,
+    Notification,
+    WarningNotification,
+)

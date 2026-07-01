@@ -60,12 +60,12 @@ class IoSerial:
 
     def _validate_response(self, response: str) -> None:
         if not response:
-            raise NoResponseError("No response from the Arduino (Time expired)")
+            raise NoResponseError
         if not response.endswith('\n'):
-            raise IncompleteSerialMessageError("Incomplete message from the Arduino")
+            raise IncompleteSerialMessageError
 
         if response[0] != '1':
-            raise ErrorReturnedByArduino(f"Error returned by Arduino: {response}")
+            raise ErrorReturnedByArduino(response)
 
     def get(self) -> str:
         try:
@@ -74,7 +74,7 @@ class IoSerial:
             if self._reconnect():
                 arduino_response = self.arduino.readline().decode('utf-8')
             else:
-                raise NoSerialConnectionError("Without connection to the Arduino")
+                raise NoSerialConnectionError
 
         self._validate_response(arduino_response)
 
@@ -88,5 +88,5 @@ class IoSerial:
             self.arduino.write(f'{message}\n'.encode('utf-8'))
         except serial.SerialException as e:
             if not self._reconnect():
-                raise NoSerialConnectionError("Without connection to the Arduino")
+                raise NoSerialConnectionError
             self.arduino.write(f'{message}\n'.encode('utf-8'))

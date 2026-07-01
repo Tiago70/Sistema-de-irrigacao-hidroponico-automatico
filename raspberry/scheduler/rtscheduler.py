@@ -5,9 +5,15 @@ permitindo a execução de funções em intervalos específicos.
 
 import asyncio
 import heapq
-from time import monotonic
+
 from typing import Callable, Awaitable
 from utils.linked_dict import LinkedDict
+from time import monotonic
+
+from events.event_bus import EventBus
+from schemas.events import ErrorNotification
+from errors.rasp_error import RaspInternalError
+from errors.schedule_errors import JobNotFoundError, CommandNotFoundError
 
 class Command:
     """
@@ -51,8 +57,9 @@ class Job:
 
     Ele será o responsável por execultar e manipular os comandos.
     """
-    def __init__(self):
+    def __init__(self, job_name: str):
         self.steps: LinkedDict[Command] = LinkedDict()
+        self.name = job_name
 
         self.last_run: float = 0
         self.version: int = 0
@@ -81,7 +88,7 @@ class Job:
             interval = command.get_remaining_time(self.last_run)
             return monotonic() + interval
         
-        # trocar por um erro interno depois
+        # nunca irá chegar aqui, até porque não tem como remover comandos de trabalhos
         raise RuntimeError("No commands in job")
 
     def update_interval(self, command_name: str, new_value: list[int]) -> bool:
@@ -106,8 +113,9 @@ class Job:
 
 class Scheduler:
     """ Representa o agendador, responsável por controlar e executar os trabalhos """
-    def __init__(self):
-        self.jobs: list[Job] = []
+    def __init__(self, event_bus: EventBus):
+        self.jobs: dict[str, Job] = {}
+        self._event_bus = event_bus
 
         # guarda o tempo absoluto, a versão e o trabalho (dentro da tupla)
         self.heap: list[tuple[float, int, Job]] = []
@@ -130,45 +138,72 @@ class Scheduler:
             except asyncio.TimeoutError:
                 pass
                 
-            await job.execute()
+            try:
+                await job.execute()
+            except RaspInternalError as e:
+                await self._event_bus.publish(
+                    ErrorNotification(
+                        code=e.code,
+                        description=e.message
+                    )
+                )
+            except Exception as e:
+                # se necessário, criar um erro específico para notificar erros
+                # internos inesperados de forma detalhada para o mqtt
+                print('Um erro chegou até o agendador', e)
+                
+            job.next()
+            
             heapq.heappop(self.heap)
             heapq.heappush(self.heap, (job.get_remaining_time(), job.version, job))
 
-            job.next()
-
-    def add_task(self, command: Command) -> None:
+    def add_task(self, job_name: str, command: Command) -> None:
         """ Adiciona um comando para rodar sozinho em um trabalho """
-        job = Job()
+        job = Job(job_name)
         job.steps.append(command.command_name, command)
-        self.jobs.append(job)
+        self.jobs[job_name] = job
 
-    def add_tasks(self, commands: list[Command]) -> None:
+    def add_tasks(self, job_name: str, commands: list[Command]) -> None:
         """ Adiciona vários comandos para rodarem em sequência em um trabalho """
-        job = Job()
+        job = Job(job_name)
         for command in commands:
             job.steps.append(command.command_name, command)
 
-        self.jobs.append(job)
+        self.jobs[job_name] = job
 
     async def start_tasks(self):
         """ Roda todos os trabalhos e inicia o loop principal """
-        for job in self.jobs:
+        for job in self.jobs.values():
             # aqui, todos os comandos irão rodar imediatamente
             heapq.heappush(self.heap, (job.get_remaining_time(), job.version, job))
 
         print("Agendador iniciado")
         await self.loop()
 
-    async def update_interval(self, command_name: str, new_value: list[int]) -> int:
+    async def update_interval(
+            self,
+            job_name: str,
+            command_name: str,
+            new_value: list[int]
+        ) -> int:
         """ Atualiza o intervalo de um comando e retorna o tempo restante para rodar em segundos """
-        for job in self.jobs:
+        job = self.jobs.get(job_name)
+        if not job:
+            raise JobNotFoundError(job_name)
 
-            if job.update_interval(command_name, new_value):    # se atualizou é porque achou o comando
-                heapq.heappush(
-                    self.heap, (job.get_remaining_time(), job.version, job)
-                )
-                self.wakeup.set()
-                return int(max(0, job.get_remaining_time() - monotonic()))
+        if job.update_interval(command_name, new_value):
+            heapq.heappush(
+                self.heap, (job.get_remaining_time(), job.version, job)
+            )
+            self.wakeup.set()
+            return int(max(0, job.get_remaining_time() - monotonic()))
             
-        # trocar por um erro interno depois
-        raise RuntimeError("Command not found")
+        raise CommandNotFoundError(command_name, job_name)
+    
+    def get_task_status(self, job_name: str) -> int:
+        """ Retorna o tempo restante para rodar um trabalho em segundos """
+        job = self.jobs.get(job_name)
+        if not job:
+            raise JobNotFoundError(job_name)
+
+        return int(max(0, job.get_remaining_time() - monotonic()))

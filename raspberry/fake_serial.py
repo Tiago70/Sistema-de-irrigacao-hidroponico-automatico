@@ -13,7 +13,7 @@ def create_fake_serial():
     # valors aleatórios, etc.
     fake_serial = Mock(spec=SerialPort)
 
-    fake_serial.readline.return_value = b'1=23.4\n'
+    fake_serial.readline.return_value = b'1=19\n'
     fake_serial.write.return_value = None
     fake_serial.reset_input_buffer.return_value = None
     fake_serial.open.return_value = None
