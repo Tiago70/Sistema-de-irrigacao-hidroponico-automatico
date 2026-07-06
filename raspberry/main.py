@@ -32,8 +32,8 @@ async def main():
     scheduler = mount_scheduler(bus)
 
     config = mount_config_manager()
-    # serial = mount_serial(config)     # serial real
-    serial = create_fake_serial()
+    serial = mount_serial(config)     # serial real
+    # serial = create_fake_serial()
 
     temperature = mount_temp_sensor(config)
     conductivity = mount_condut_sensor(config)
