@@ -14,6 +14,11 @@ O módulo do `rasberry` apresenta toda a lógica de controle dos sensores e comu
 
 Já o módulo `server` foi criado para servir uma API HTTP, com o objetivo de ser uma ponte entre os usuários e o raspberry, adicionando assim mais segurança e funcionalidades. Ele também recebe as notificações dos equipamentos, aquelas que forem do tipo medição é guardado em um banco de dados sqlite local, enquanto notificações de avisos e erros são apenas mostradas no terminal.
 
+
+## Arquitetura resumida do sistema
+
+<img width="2001" height="1386" alt="fluxo final" src="https://github.com/user-attachments/assets/61b6321d-aabd-4a51-855c-55e453bb0983" />
+
 ---
 
 Mais informações de como executar e de tecnologias utilizadas estão dentro dos próprios módulos
