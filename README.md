@@ -17,7 +17,18 @@ Já o módulo `server` foi criado para servir uma API HTTP, com o objetivo de se
 
 ## Arquitetura resumida do sistema
 
-<img width="2001" height="1386" alt="fluxo final" src="https://github.com/user-attachments/assets/61b6321d-aabd-4a51-855c-55e453bb0983" />
+O **Arduino** é utilizado como um sistema servo, no qual controla e conversa com os sensores a partir dos comandos recebidos via Serial, no qual foi programado em C++ 
+
+Já o **Raspberry** é o controlador central, responsável por: Conversar com o Arduino via Serial, agendar comandos com base em intervalos fixos, enviar eventos (notificações, erros e medições) para o servidor e receber comandos do servidor. Foi feito com Python junto com bibliotecas de validação e comunicação, como o pydantic e o aiomqtt.
+
+Para que o Raspberry pudesse se conectar á internet, foi utilizado um **Broker MQTT**, no qual permite enviar e receber mensagens, assim todos os eventos internos do sistema são enviados para o Broker, enquanto as mensagens recebidas são tratadas como comandos que podem apenas consultar o estado atual de um sensor ou mudar os intervalos do sistema de agendamento.
+
+Para facilitar a comunicação com o Raspberry, também foi feito uma **API HTTP** (nomeado de **server**), no qual possui um cliente MQTT embutido, essa API recebe todos os eventos do sistema, ao mesmo tempo que faz o roteamento dos comandos para os equipamentos corretos. Assim, as medições recebidas são guardadas em um banco de dados, notificações podem ser encaminhadas para um sistema de notificações push do firebase, os erros podem ir para os logs, e enquanto isso o usuário pode utilizar a API para monitorar e controlar o seu sistema de monitoramento de forma segura e rápida.  A API web foi feita totalmente com Python, utilizando o SQL Alchemy junto com PostgreSQL como banco de dados e o FastAPI para criar a API HTTP.
+
+**Imagem ilustrativa:**
+
+<img width="2001" height="1386" alt="Fluxo do sistema hidroponico drawio (2)" src="https://github.com/user-attachments/assets/4cb5b83a-e627-45e8-9059-cf28b3e018f8" />
+
 
 ---
 
